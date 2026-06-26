@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>ResuMatch Hub - Premium Dashboard</title>
+    <style>
+        body { 
+            font-family: 'Segoe UI', system-ui, sans-serif; 
+            background: radial-gradient(circle at top right, #1e1b4b, #0f172a); 
+            color: #f8fafc; 
+            margin: 0; 
+            padding: 40px 20px; 
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header-panel { 
+            display: flex; justify-content: space-between; align-items: center; 
+            margin-bottom: 40px; padding-bottom: 20px; border-bottom: 1px solid rgba(255,255,255,0.08); 
+        }
+        h1 { 
+            margin: 0; font-size: 32px; font-weight: 800; 
+            background: linear-gradient(to right, #6366f1, #a855f7); 
+            background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; 
+        }
+        .db-status { font-size: 14px; color: #94a3b8; }
+        .db-status span { color: #34d399; font-weight: 600; }
+        #dropzone {
+            border: 2px dashed rgba(99, 102, 241, 0.4); background: rgba(255, 255, 255, 0.02); 
+            padding: 50px 30px; text-align: center; color: #818cf8; border-radius: 20px; 
+            font-weight: 600; cursor: pointer; margin-bottom: 35px; transition: all 0.2s ease;
+        }
+        #dropzone:hover { border-color: #a855f7; background: rgba(255, 255, 255, 0.05); transform: translateY(-2px); }
+        #dropzone.dragover { background: rgba(99, 102, 241, 0.1); border-color: #6366f1; }
+        .controls { display: flex; gap: 15px; margin-bottom: 25px; }
+        input[type="text"] { 
+            padding: 14px 18px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(0, 0, 0, 0.2); 
+            border-radius: 14px; color: white; font-size: 14px; flex: 1; transition: 0.2s; 
+        }
+        input[type="text"]:focus { outline: none; border-color: #6366f1; background: rgba(0,0,0,0.4); }
+        .table-wrapper { 
+            background: rgba(255, 255, 255, 0.02); border: 1px solid rgba(255, 255, 255, 0.08); 
+            border-radius: 24px; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.2); 
+        }
+        table { width: 100%; border-collapse: separate; border-spacing: 0; }
+        th, td { padding: 16px 20px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
+        th { background-color: rgba(255, 255, 255, 0.02); color: #94a3b8; font-size: 13px; text-transform: uppercase; cursor: pointer; }
+        th:hover { color: white; background-color: rgba(255, 255, 255, 0.05); }
+        tr:hover td { background-color: rgba(255, 255, 255, 0.03); }
+        .badge { padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; display: inline-block; }
+        .badge.shortlisted { background: rgba(16, 185, 129, 0.1); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.2); }
+        .badge.reviewed { background: rgba(245, 158, 11, 0.1); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.2); }
+        .score-pill { font-weight: 700; color: #c084fc; background: rgba(168, 85, 247, 0.1); border: 1px solid rgba(168, 85, 247, 0.2); padding: 4px 10px; border-radius: 6px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header-panel">
+        <h1>ResuMatch Dashboard</h1>
+        <div class="db-status">Cloud Database: <span>Connected</span></div>
+    </div>
+    
+    <div class="controls">
+        <input type="text" id="candidateName" placeholder="Type name here (leave blank to use filenames automatically)...">
+    </div>
+    
+    <div id="dropzone">Drop one or more resume PDFs here or click to open file explorer</div>
+    <input type="file" id="fileInput" accept=".pdf" multiple style="display: none;">
+
+    <div class="controls">
+        <input type="text" id="searchBar" placeholder="Search and filter records by name..." onkeyup="filterTable()">
+    </div>
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th onclick="sortTable(0)">Candidate ↕</th>
+                    <th>Email Contact</th>
+                    <th>Phone Asset</th>
+                    <th onclick="sortTable(3)">File Origin ↕</th>
+                    <th onclick="sortTable(4)">ATS Score ↕</th>
+                    <th>Status Matrix</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    if (localStorage.getItem('isLoggedIn') !== 'true') { 
+        window.location.href = "login.html"; 
+    }
+    
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const candidateNameInput = document.getElementById('candidateName');
+    const tableBody = document.getElementById('tableBody');
+
+    window.onload = async function() {
+        try {
+            const response = await fetch('http://127.0.0.1:5000/candidates');
+            if (response.ok) {
+                const candidates = await response.json();
+                candidates.forEach(c => appendTableData(c));
+            }
+        } catch (err) { console.error("Database structural link offline:", err); }
+    };
+
+    dropzone.addEventListener('click', () => fileInput.click());
+    dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    
+    dropzone.addEventListener('drop', (e) => {
+        e.preventDefault(); 
+        dropzone.classList.remove('dragover');
+        if (e.dataTransfer.files.length > 0) handleBulkUpload(e.dataTransfer.files);
+    });
+    
+    fileInput.addEventListener('change', (e) => {
+        if (e.target.files.length > 0) handleBulkUpload(e.target.files);
+    });
+
+    async function handleBulkUpload(files) {
+        let pdfFiles = Array.from(files).filter(f => f.name.endsWith('.pdf'));
+        if (pdfFiles.length === 0) return alert("Please select or drop valid PDF files.");
+
+        dropzone.innerText = `Processing batch array of ${pdfFiles.length} files concurrently...`;
+        
+        // Execute network array parallel processes
+        const uploadPromises = pdfFiles.map(file => handleFileUpload(file));
+        await Promise.all(uploadPromises);
+        
+        dropzone.innerText = "Success! All files parsed and matched successfully.";
+        candidateNameInput.value = ""; 
+    }
+
+    async function handleFileUpload(file) {
+        let rawName = candidateNameInput.value.trim();
+        if (!rawName) {
+            // Clean file extensions and formatting symbols out of candidate name dynamically
+            rawName = file.name.replace(/\.[^/.]+$/, "").replace(/[_-]/g, " ");
+        }
+
+        const formData = new FormData();
+        formData.append('resume', file);
+        formData.append('name', rawName);
+
+        try {
+            const response = await fetch('http://127.0.0.1:5000/upload', { method: 'POST', body: formData });
+            const data = await response.json();
+            if (response.ok) appendTableData(data);
+        } catch (err) { console.error("Batch tracking thread dropped connectivity: ", err); }
+    }
+
+    function appendTableData(c) {
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td><strong style="color:white;">${c.name}</strong></td>
+            <td style="color:#cbd5e1;">${c.email || 'N/A'}</td>
+            <td style="color:#94a3b8;">${c.phone || 'N/A'}</td>
+            <td style="color:#64748b; font-size:13px;">${c.filename}</td>
+            <td><span class="score-pill">${c.match_score}%</span></td>
+            <td><span class="badge ${c.status.toLowerCase()}">${c.status}</span></td>
+        `;
+        tableBody.appendChild(row);
+    }
+
+    function filterTable() {
+        const input = document.getElementById('searchBar').value.toLowerCase();
+        for (let row of tableBody.getElementsByTagName('tr')) {
+            const name = row.getElementsByTagName('td')[0].innerText.toLowerCase();
+            row.style.display = name.includes(input) ? "" : "none";
+        }
+    }
+
+    let sortDirection = false;
+    function sortTable(columnIndex) {
+        const rows = Array.from(tableBody.querySelectorAll('tr'));
+        sortDirection = !sortDirection;
+        rows.sort((rowA, rowB) => {
+            let cellA = rowA.children[columnIndex].innerText.replace('%', '').trim();
+            let cellB = rowB.children[columnIndex].innerText.replace('%', '').trim();
+            if (!isNaN(cellA) && !isNaN(cellB)) return sortDirection ? cellA - cellB : cellB - cellA;
+            return sortDirection ? cellA.localeCompare(cellB) : cellB.localeCompare(cellA);
+        });
+        rows.forEach(row => tableBody.appendChild(row));
+    }
+</script>
+</body>
+</html>

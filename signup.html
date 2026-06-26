@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>ResuMatch - Signup</title>
+    <style>
+        body { 
+            font-family: 'Segoe UI', system-ui, sans-serif; 
+            background: radial-gradient(circle at top right, #1e1b4b, #0f172a); 
+            color: #f8fafc; 
+            margin: 0; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+        }
+        .card { 
+            width: 100%;
+            max-width: 400px; 
+            background: rgba(255, 255, 255, 0.03); 
+            backdrop-filter: blur(12px); 
+            border: 1px solid rgba(255, 255, 255, 0.08); 
+            padding: 50px 40px; 
+            border-radius: 24px; 
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3); 
+        }
+        h2 { 
+            font-size: 32px; 
+            font-weight: 800; 
+            background: linear-gradient(to right, #6366f1, #a855f7); 
+            background-clip: text;
+            -webkit-background-clip: text; 
+            -webkit-text-fill-color: transparent; 
+            margin: 0 0 10px 0; 
+            text-align: center;
+            letter-spacing: -1px; 
+        }
+        .subtitle {
+            color: #94a3b8;
+            text-align: center;
+            font-size: 14px;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #94a3b8;
+            margin-bottom: 8px;
+        }
+        input { 
+            width: 100%; 
+            padding: 14px 16px; 
+            border: 1px solid rgba(255, 255, 255, 0.1); 
+            background: rgba(0, 0, 0, 0.2); 
+            border-radius: 12px; 
+            box-sizing: border-box; 
+            color: white; 
+            font-size: 15px; 
+            transition: all 0.2s; 
+        }
+        input:focus { 
+            outline: none; 
+            border-color: #6366f1; 
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2); 
+            background: rgba(0, 0, 0, 0.4);
+        }
+        button { 
+            width: 100%; 
+            padding: 14px; 
+            background: linear-gradient(135deg, #6366f1, #4f46e5); 
+            color: white; 
+            border: none;
+            border-radius: 12px; 
+            font-weight: 600; 
+            font-size: 15px; 
+            cursor: pointer; 
+            transition: all 0.2s ease; 
+            box-shadow: 0 4px 20px rgba(99, 102, 241, 0.3); 
+            margin-top: 10px;
+        }
+        button:hover { 
+            transform: translateY(-2px); 
+            box-shadow: 0 6px 24px rgba(99, 102, 241, 0.5); 
+        }
+        p { 
+            text-align: center; 
+            font-size: 14px; 
+            color: #94a3b8; 
+            margin-top: 25px; 
+            margin-bottom: 0;
+        }
+        a { 
+            color: #818cf8; 
+            text-decoration: none; 
+            font-weight: 600; 
+        }
+        a:hover { 
+            text-decoration: underline; 
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>Get Started</h2>
+        <div class="subtitle">Create a recruiter access account</div>
+        
+        <div class="form-group">
+            <label>Choose Username</label>
+            <input type="text" id="username" placeholder="Pick a username">
+        </div>
+        
+        <div class="form-group">
+            <label>Create Password</label>
+            <input type="password" id="password" placeholder="Create a strong password">
+        </div>
+        
+        <button onclick="handleSignup()">Register</button>
+        <p>Already registered? <a href="login.html">Login instead</a></p>
+    </div>
+
+    <script>
+        async function handleSignup() {
+            const user = document.getElementById('username').value.trim();
+            const pass = document.getElementById('password').value.trim();
+            if(!user || !pass) return alert("Please fill all fields");
+
+            try {
+                const response = await fetch('http://127.0.0.1:5000/signup', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username: user, password: pass })
+                });
+                const data = await response.json();
+                if(response.ok) {
+                    alert("Account created successfully! Redirecting to login page...");
+                    window.location.href = "login.html";
+                } else {
+                    alert(data.error);
+                }
+            } catch(err) { 
+                alert("Cannot connect to server"); 
+            }
+        }
+    </script>
+</body>
+</html>
